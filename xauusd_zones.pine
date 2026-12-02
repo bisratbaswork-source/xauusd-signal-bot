@@ -1,0 +1,64 @@
+//@version=5
+indicator("XAUUSD Trend + Supply/Demand", overlay=true)
+// Use on 15m or 5m chart. Bias from 4H + 1H, zones from 1H.
+
+rr     = input.float(2.0, "Risk:Reward")
+bufMul = input.float(0.5, "SL buffer (x ATR)")
+
+[e50, e200, c4] = request.security(syminfo.tickerid, "240", [ta.ema(close, 50), ta.ema(close, 200), close])
+[e1h, c1h]      = request.security(syminfo.tickerid, "60", [ta.ema(close, 50), close])
+
+bull = c4 > e200 and e50 > e200 and c1h > e1h
+bear = c4 < e200 and e50 < e200 and c1h < e1h
+
+zoneFlags() =>
+    a   = ta.atr(14)
+    imp = math.abs(close - open) > 1.5 * a[1]
+    d   = imp and close > open and close > high[1] and close[1] < open[1]
+    s   = imp and close < open and close < low[1] and close[1] > open[1]
+    [d, s, high[1], low[1], time]
+
+[d, s, zh, zl, zt] = request.security(syminfo.tickerid, "60", zoneFlags())
+
+var float dHi = na
+var float dLo = na
+var float sHi = na
+var float sLo = na
+var float lastD = na
+var float lastS = na
+
+if d and zt != lastD
+    dHi := zh
+    dLo := zl
+    lastD := zt
+if s and zt != lastS
+    sHi := zh
+    sLo := zl
+    lastS := zt
+
+// mitigated zones are removed
+if close < dLo
+    dHi := na
+    dLo := na
+if close > sHi
+    sHi := na
+    sLo := na
+
+atr15 = ta.atr(14)
+buysig  = bull and not na(dHi) and low <= dHi and close > dLo and close > open
+sellSig = bear and not na(sHi) and high >= sLo and close < sHi and close < open
+
+buySL  = dLo - bufMul * atr15
+sellSL = sHi + bufMul * atr15
+buyTP  = close + rr * (close - buySL)
+sellTP = close - rr * (sellSL - close)
+
+plot(dHi, "Demand top", color.new(color.green, 40), 2, plot.style_linebr)
+plot(dLo, "Demand bottom", color.new(color.green, 40), 2, plot.style_linebr)
+plot(sHi, "Supply top", color.new(color.red, 40), 2, plot.style_linebr)
+plot(sLo, "Supply bottom", color.new(color.red, 40), 2, plot.style_linebr)
+plotshape(buySig, "BUY", shape.labelup, location.belowbar, color.green, text="BUY", textcolor=color.white)
+plotshape(sellSig, "SELL", shape.labeldown, location.abovebar, color.red, text="SELL", textcolor=color.white)
+
+alertcondition(buySig, "XAUUSD BUY", "XAUUSD BUY | Entry {{close}} | check SL below demand zone")
+alertcondition(sellSig, "XAUUSD SELL", "XAUUSD SELL | Entry {{close}} | check SL above supply zone")
