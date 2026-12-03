@@ -20,9 +20,24 @@ TG_CHAT = os.getenv("TG_CHAT_ID", "")
 NEAR15, NEAR5 = 15.0, 8.0     # max distance from EMA50 (points) on 15m / 5m
 BUF, RR = 1.0, 2.0            # SL buffer (points), reward:risk
 MAX_RISK = 25.0               # skip if stop is wider than this (points)
-SESSION = (7, 17)             # UTC hours (London + New York)
 STATE = "state.json"
 OK, NO = "\u2705 ", "\u274c "
+
+
+def market_open(now):
+    """XAUUSD trades ~24h on weekdays (UTC, US winter time).
+    Opens Sun 23:00, closes Fri 21:00, daily break 22:00-23:00 Mon-Thu, Sat closed.
+    In US summer time (Mar-Nov) these shift 1h earlier; stale-data check covers any mismatch."""
+    wd, h = now.weekday(), now.hour  # Mon=0 ... Sun=6
+    if wd == 5:
+        return False
+    if wd == 6 and h < 23:
+        return False
+    if wd == 4 and h >= 21:
+        return False
+    if h == 22 and wd != 6:
+        return False
+    return True
 
 
 MINUTES = {"5min": 5, "15min": 15, "1h": 60}
@@ -123,7 +138,7 @@ def status_text(ev, state, now, in_session):
     else:
         lines.append("No entry now.")
     lines.append(f"Last alert: {state.get('last', 'none yet')}")
-    lines.append("Bot: online | Alerts: " + ("on (session open)" if in_session else "off (outside 07-17 UTC Mon-Fri)"))
+    lines.append("Bot: online | Alerts: " + ("on (market open)" if in_session else "off (market closed)"))
     return "\n".join(lines)
 
 
@@ -177,7 +192,7 @@ def main():
     state = load_state()
     want_status = read_commands(state)
     now = dt.datetime.now(dt.timezone.utc)
-    in_session = SESSION[0] <= now.hour < SESSION[1] and now.weekday() < 5
+    in_session = market_open(now)
     try:
         if want_status or in_session:
             m5 = candles("5min")
