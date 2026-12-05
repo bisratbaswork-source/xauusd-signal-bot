@@ -1,6 +1,6 @@
 '''
-BTC/USD signal bot (signals only, no orders) - aggressive learning version.
-1H bias -> 15m pullback to EMA50 -> 5m trigger. Looser than the gold bot, so you see more setups.
+BTC/USD signal bot (signals only, no orders) - aggressive learning version v2.
+1H bias -> 15m pullback to EMA50 -> 5m trigger. Sends ENTRY (with SL/TP) and EXIT alerts (1R move-to-breakeven, TP hit, SL hit, bias flip).
 Data: Coinbase public candles (no API key). Alerts: Telegram. Runs once per call (GitHub Actions cron).
 BTC trades 24/7, so alerts are always on.
 '''
@@ -19,12 +19,15 @@ STATE = 'btc_state.json'
 NL = chr(10)
 
 # Aggressive settings (fractions of price, so they scale with BTC)
-NEAR15, NEAR5 = 0.008, 0.004    # max distance from EMA50 on 15m / 5m (0.8% / 0.4%)
+NEAR15, NEAR5 = 0.010, 0.005    # max distance from EMA50 on 15m / 5m (1.0% / 0.5%)
 BUF = 0.001                     # stop buffer beyond the swing (0.1%)
-RR = 2.0                        # reward:risk
-MIN_RISK, MAX_RISK = 0.0015, 0.015   # skip if stop is tighter than 0.15% or wider than 1.5%
-HI, LO = 75, 25                 # RSI 'stretched' limits (gold bot uses 70/30)
-COOLDOWN_MIN = 30               # minutes between signals on the same side
+RR = 2.5                        # reward:risk (bigger target than before)
+RISK_PCT = 2                    # suggested risk per trade, % of account
+MIN_RISK, MAX_RISK = 0.0015, 0.02    # skip if stop is tighter than 0.15% or wider than 2%
+HI, LO = 80, 20                 # RSI 'stretched' limits
+COOLDOWN_MIN = 15               # minutes between signals on the same side
+MAX_OPEN = 3                    # max signals tracked at once
+MAX_AGE_H = 24                  # drop a trade after this many hours
 GRAN = {'5min': 300, '15min': 900, '1h': 3600}
 OK, NO = '✅ ', '❌ '
 
@@ -56,12 +59,12 @@ def rsi(s, n=14):
 
 def evaluate(h1, m15, m5):
     '''Returns side, checklist, signal (all rules pass) or watch (all but the 5m trigger pass).'''
-    p = m5.c.iloc[-1]
+    p = float(m5.c.iloc[-1])
     e1, r1 = ema(h1.c).iloc[-1], rsi(h1.c).iloc[-1]
     out = dict(price=p, side=None, items=[], sig=None, watch=False)
-    if p > e1 and r1 > 45:
+    if p > e1 and r1 > 40:
         s = 1
-    elif p < e1 and r1 < 55:
+    elif p < e1 and r1 < 60:
         s = -1
     else:
         out['items'].append((False, f'1H: no clear bias (price {p:,.0f}, EMA50 {e1:,.0f}, RSI {r1:.0f})'))
@@ -86,19 +89,19 @@ def evaluate(h1, m15, m5):
         (s * (p - e5) > 0 and d5 <= NEAR5, f'5m: {up} EMA50 and near it ({d5 * 100:.2f}%, max {NEAR5 * 100:.1f}%)'),
         (not_stretched(r5), f'5m RSI {r5:.0f} not stretched'),
     ]
-    trig = (cross or brk, '5m trigger: RSI back over 50 or close beyond last 2 candles')
+    trig = (bool(cross or brk), '5m trigger: RSI back over 50 or close beyond last 2 candles')
     out['items'] = setup + [trig]
     if not all(ok for ok, _ in setup):
         return out
     if not trig[0]:
         out['watch'] = True
         return out
-    swing = m5.l.iloc[-8:].min() if s == 1 else m5.h.iloc[-8:].max()
+    swing = float(m5.l.iloc[-8:].min()) if s == 1 else float(m5.h.iloc[-8:].max())
     sl = swing - BUF * p if s == 1 else swing + BUF * p
     risk = abs(p - sl)
     if MIN_RISK * p <= risk <= MAX_RISK * p:
         out['sig'] = dict(side=side, entry=p, sl=sl, tp=p + s * RR * risk, risk=risk,
-                          time=str(m5.time.iloc[-1]), r1=r1, r15=r15, r5=r5)
+                          time=str(m5.time.iloc[-1]), r1=float(r1), r15=float(r15), r5=float(r5))
     else:
         out['items'].append((False, f'Risk {risk:,.0f} outside {MIN_RISK * p:,.0f}-{MAX_RISK * p:,.0f}'))
     return out
@@ -130,11 +133,49 @@ def cooled(state, side, now):
     return (now - dt.datetime.fromisoformat(t)).total_seconds() > COOLDOWN_MIN * 60
 
 
+def check_exits(state, m5, ev, now):
+    '''Walk 5m candles since each entry: 1R -> move SL to breakeven, then TP or SL hit. Also warn on 1H bias flip.'''
+    keep = []
+    for t in state.get('open', []):
+        s = 1 if t['side'] == 'BUY' else -1
+        t0 = pd.Timestamp(t['time'])
+        if (pd.Timestamp(now) - t0).total_seconds() > MAX_AGE_H * 3600 or t0 < m5.time.iloc[0]:
+            tg(f"BTC {t['side']} (entry {t['entry']:,.0f}) timed out - no TP/SL hit in {MAX_AGE_H}h. Close it manually if still open.")
+            continue
+        closed = False
+        for _, c in m5[m5.time > t0].iterrows():
+            hit_sl = (c.l <= t['sl']) if s == 1 else (c.h >= t['sl'])
+            hit_tp = (c.h >= t['tp']) if s == 1 else (c.l <= t['tp'])
+            if hit_sl:
+                if t['be']:
+                    tg(f"BTC {t['side']} EXIT at breakeven {t['sl']:,.0f} (0R). Trade closed.")
+                else:
+                    tg(f"BTC {t['side']} EXIT - stop loss hit at {t['sl']:,.0f} (-1R). Trade closed.")
+                closed = True
+                break
+            if hit_tp:
+                tg(f"BTC {t['side']} EXIT - take profit hit at {t['tp']:,.0f} (+{RR}R). Trade closed.")
+                closed = True
+                break
+            one_r = t['entry'] + s * t['risk']
+            if not t['be'] and ((c.h >= one_r) if s == 1 else (c.l <= one_r)):
+                t['be'] = True
+                t['sl'] = t['entry']
+                tg(f"BTC {t['side']}: price reached +1R ({one_r:,.0f}). Move SL to entry {t['entry']:,.0f}. TP still {t['tp']:,.0f}.")
+        if closed:
+            continue
+        if ev['side'] and ev['side'] != t['side'] and not t.get('warned'):
+            t['warned'] = True
+            tg(f"BTC: 1H bias flipped to {ev['side']}. Consider closing your {t['side']} (entry {t['entry']:,.0f}).")
+        keep.append(t)
+    state['open'] = keep
+
+
 def main():
     if '--test' in sys.argv:
         m5 = candles('5min')
         age = (dt.datetime.now(dt.timezone.utc) - m5.time.iloc[-1].to_pydatetime()).total_seconds() / 60
-        tg(f'BTC bot connected. Last closed 5m candle {m5.time.iloc[-1]:%H:%M} UTC ({age:.0f} min ago), close {m5.c.iloc[-1]:,.0f}.')
+        tg(f'BTC bot v2 connected. Last closed 5m candle {m5.time.iloc[-1]:%H:%M} UTC ({age:.0f} min ago), close {m5.c.iloc[-1]:,.0f}.')
         return
     state = load_state()
     now = dt.datetime.now(dt.timezone.utc)
@@ -146,19 +187,22 @@ def main():
             return
         m15 = candles('15min')
         ev = evaluate(candles('1h'), m15, m5)
+        check_exits(state, m5, ev, now)
         sg = ev['sig']
-        if sg and state.get('last') != sg['time'] and cooled(state, sg['side'], now):
+        if sg and state.get('last') != sg['time'] and cooled(state, sg['side'], now) and len(state.get('open', [])) < MAX_OPEN:
             state['last'] = sg['time']
             state['cool_' + sg['side']] = now.isoformat()
+            state.setdefault('open', []).append(dict(side=sg['side'], entry=sg['entry'], sl=sg['sl'], tp=sg['tp'],
+                                                    risk=sg['risk'], time=sg['time'], be=False))
             tg(NL.join([
-                f"BTC {sg['side']} (aggressive)",
+                f"BTC {sg['side']} ENTRY (aggressive)",
                 f"Entry {sg['entry']:,.0f}",
                 f"SL {sg['sl']:,.0f}",
                 f"TP {sg['tp']:,.0f} ({RR}R)",
                 f"Risk {sg['risk']:,.0f} USD per BTC",
                 f"RSI 1H {sg['r1']:.0f} | 15m {sg['r15']:.0f} | 5m {sg['r5']:.0f}",
-                f"Size = (account x 1%) / {sg['risk']:,.0f}",
-                'Demo first. Confirm on your chart.']))
+                f"Size = (account x {RISK_PCT}%) / {sg['risk']:,.0f}",
+                'At +1R I will tell you to move SL to entry. Demo first.']))
         elif ev['watch']:
             key = ev['side'] + ' ' + str(m15.time.iloc[-1])
             if state.get('watch') != key:
