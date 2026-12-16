@@ -1,0 +1,33 @@
+name: XAUUSD price alert
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # every 5 min
+  workflow_dispatch:         # manual run = sends a test message
+permissions:
+  contents: write
+concurrency:
+  group: alert
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Run alert
+        run: python alert.py ${{ github.event_name == 'workflow_dispatch' && '--test' || '' }}
+        env:
+          TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          ZONE_LOW: "3665"
+          ZONE_HIGH: "3670"
+      - name: Save state
+        run: |
+          git config user.name "signal-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add alert_state.json || true
+          git diff --cached --quiet || (git commit -m "alert state" && git pull --rebase -q && git push)
