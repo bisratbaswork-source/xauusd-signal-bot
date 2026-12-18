@@ -1,0 +1,25 @@
+name: Sweep Backtest
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests pandas numpy
+      - run: python sweep_backtest.py | tee sweep_result.txt
+      - name: Save result
+        run: |
+          mkdir -p results
+          mv sweep_result.txt results/sweep_backtest.txt
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add results/sweep_backtest.txt
+          git commit -m "sweep backtest result" || echo nothing to commit
+          git push
