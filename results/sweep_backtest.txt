@@ -1,0 +1,41 @@
+1m candles: 30241 | 2026-11-27 19:13:00+00:00 -> 2026-12-18 19:13:00+00:00 | failed chunks: 0
+
+=== SWEEP SNAP v1 | BTC-USD | last 21 days | trades: 78 ===
+
+By round-trip cost (fees+slippage, % of price). R = risk unit; 1R = 1% of account at 1% risk
+cost 0.00%: {'n': 78, 'win': np.float64(42.3), 'avgR': np.float64(0.008), 'totR': np.float64(0.7), 'PF': np.float64(1.02), 'maxDD': np.float64(8.2)}
+cost 0.05%: {'n': 78, 'win': np.float64(35.9), 'avgR': np.float64(-0.167), 'totR': np.float64(-13.0), 'PF': np.float64(0.65), 'maxDD': np.float64(13.2)}
+cost 0.10%: {'n': 78, 'win': np.float64(33.3), 'avgR': np.float64(-0.342), 'totR': np.float64(-26.6), 'PF': np.float64(0.42), 'maxDD': np.float64(26.1)}
+cost 0.15%: {'n': 78, 'win': np.float64(28.2), 'avgR': np.float64(-0.516), 'totR': np.float64(-40.3), 'PF': np.float64(0.28), 'maxDD': np.float64(39.2)}
+
+Exit reasons (cost 0.10%):
+        count  mean    sum
+reason                    
+BE          8 -0.34  -2.75
+SL         23 -1.43 -32.82
+TIME       33 -0.21  -6.84
+TP         14  1.13  15.77
+
+By session:
+ASIA: {'n': 27, 'win': np.float64(37.0), 'avgR': np.float64(-0.36), 'totR': np.float64(-9.7), 'PF': np.float64(0.44), 'maxDD': np.float64(7.9)}
+NY: {'n': 51, 'win': np.float64(31.4), 'avgR': np.float64(-0.332), 'totR': np.float64(-16.9), 'PF': np.float64(0.41), 'maxDD': np.float64(18.5)}
+
+By direction:
+LONG: {'n': 41, 'win': np.float64(39.0), 'avgR': np.float64(-0.248), 'totR': np.float64(-10.2), 'PF': np.float64(0.6), 'maxDD': np.float64(9.8)}
+SHORT: {'n': 37, 'win': np.float64(27.0), 'avgR': np.float64(-0.445), 'totR': np.float64(-16.5), 'PF': np.float64(0.21), 'maxDD': np.float64(16.1)}
+
+By week (cost 0.10%):
+2026-W48: {'n': 10, 'win': np.float64(30.0), 'avgR': np.float64(-0.654), 'totR': np.float64(-6.5), 'PF': np.float64(0.18), 'maxDD': np.float64(5.1)}
+2026-W49: {'n': 22, 'win': np.float64(40.9), 'avgR': np.float64(-0.151), 'totR': np.float64(-3.3), 'PF': np.float64(0.68), 'maxDD': np.float64(4.4)}
+2026-W50: {'n': 30, 'win': np.float64(26.7), 'avgR': np.float64(-0.39), 'totR': np.float64(-11.7), 'PF': np.float64(0.37), 'maxDD': np.float64(11.4)}
+2026-W51: {'n': 16, 'win': np.float64(37.5), 'avgR': np.float64(-0.317), 'totR': np.float64(-5.1), 'PF': np.float64(0.44), 'maxDD': np.float64(6.1)}
+
+First half vs second half of trades (cost 0.10%):
+first : {'n': 39, 'win': np.float64(30.8), 'avgR': np.float64(-0.424), 'totR': np.float64(-16.6), 'PF': np.float64(0.34), 'maxDD': np.float64(14.7)}
+second: {'n': 39, 'win': np.float64(35.9), 'avgR': np.float64(-0.259), 'totR': np.float64(-10.1), 'PF': np.float64(0.52), 'maxDD': np.float64(11.3)}
+
+Sensitivity (not an optimisation - just checking it is not a knife-edge), cost 0.10%:
+TP 1.5R / time stop 15m: {'n': 78, 'win': np.float64(33.3), 'avgR': np.float64(-0.342), 'totR': np.float64(-26.6), 'PF': np.float64(0.42), 'maxDD': np.float64(26.1)}
+TP 2.0R / time stop 15m: {'n': 78, 'win': np.float64(32.1), 'avgR': np.float64(-0.338), 'totR': np.float64(-26.4), 'PF': np.float64(0.44), 'maxDD': np.float64(26.3)}
+TP 1.5R / time stop 30m: {'n': 78, 'win': np.float64(39.7), 'avgR': np.float64(-0.29), 'totR': np.float64(-22.6), 'PF': np.float64(0.53), 'maxDD': np.float64(22.1)}
+TP 1.0R / time stop 15m: {'n': 78, 'win': np.float64(43.6), 'avgR': np.float64(-0.325), 'totR': np.float64(-25.4), 'PF': np.float64(0.42), 'maxDD': np.float64(25.0)}
