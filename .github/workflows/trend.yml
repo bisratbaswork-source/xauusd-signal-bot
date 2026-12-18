@@ -1,0 +1,39 @@
+name: Trend Pullback signals
+on:
+  schedule:
+    - cron: "0 * * * *"   # hourly, 24/7; each run loops every minute for ~57 min
+  workflow_dispatch:       # manual run = sends a test message
+permissions:
+  contents: write
+concurrency:
+  group: trend-signals
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 59
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run bot (every minute for ~57 min)
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then python trend_bot.py --test; exit 0; fi
+          end=$((SECONDS+3420))
+          while [ $SECONDS -lt $end ]; do
+            python trend_bot.py || true
+            sleep $((60 - 10#$(date +%S)))
+          done
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "signal-bot"
+          git config user.email "bot@users.noreply.github.com"
+          if [ -f trend_state.json ]; then git add trend_state.json; fi
+          git diff --cached --quiet || (git commit -m "trend state" && git pull --rebase && git push)
