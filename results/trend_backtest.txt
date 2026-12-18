@@ -1,0 +1,58 @@
+300s candles: 26496 | 2026-09-17 19:35:00+00:00 -> 2026-12-18 19:30:00+00:00 | failed chunks: 0
+900s candles: 9216 | 2026-09-13 19:45:00+00:00 -> 2026-12-18 19:30:00+00:00 | failed chunks: 0
+3600s candles: 2544 | 2026-09-03 20:00:00+00:00 -> 2026-12-18 19:00:00+00:00 | failed chunks: 0
+
+raw signals before limits: 412
+BTC buy-and-hold over the window: -43.6%
+
+=== TREND PULLBACK (live bot rules) | BTC-USD | last 90 days | trades: 120 ===
+median stop distance: 0.51% of price
+
+By round-trip cost (fees+slippage % of price); 1R = 1% of account at 1% risk
+cost 0.00%: n=120 win=40.8% avgR=+0.152 totalR=+18.3 PF=1.28 maxDD=7.0R
+cost 0.05%: n=120 win=40.0% avgR=+0.055 totalR=+6.6 PF=1.09 maxDD=9.4R
+cost 0.10%: n=120 win=40.0% avgR=-0.043 totalR=-5.1 PF=0.94 maxDD=12.7R
+cost 0.15%: n=120 win=39.2% avgR=-0.140 totalR=-16.8 PF=0.81 maxDD=21.4R
+
+Exit reasons (cost 0.10%):
+        count  mean    sum
+reason                    
+SL         63 -1.20 -75.55
+TIME       18  0.03   0.61
+TP         39  1.79  69.84
+
+By side (cost 0.10%):
+BUY: n=45 win=35.6% avgR=-0.162 totalR=-7.3 PF=0.78 maxDD=14.4R
+SELL: n=75 win=42.7% avgR=+0.029 totalR=+2.2 PF=1.05 maxDD=10.6R
+
+By month (cost 0.10%):
+2026-09: n=15 win=33.3% avgR=-0.117 totalR=-1.8 PF=0.83 maxDD=3.6R
+2026-10: n=40 win=40.0% avgR=-0.107 totalR=-4.3 PF=0.84 maxDD=12.2R
+2026-11: n=41 win=43.9% avgR=+0.028 totalR=+1.2 PF=1.05 maxDD=3.8R
+2026-12: n=24 win=37.5% avgR=-0.009 totalR=-0.2 PF=0.99 maxDD=5.8R
+
+By week (cost 0.10%):
+2026-W38: n=1 win=0.0% avgR=-1.301 totalR=-1.3 PF=0.00 maxDD=0.0R
+2026-W39: n=10 win=40.0% avgR=+0.142 totalR=+1.4 PF=1.25 maxDD=2.7R
+2026-W40: n=8 win=62.5% avgR=+0.647 totalR=+5.2 PF=2.46 maxDD=3.6R
+2026-W41: n=8 win=37.5% avgR=-0.184 totalR=-1.5 PF=0.71 maxDD=2.6R
+2026-W42: n=10 win=20.0% avgR=-0.614 totalR=-6.1 PF=0.36 maxDD=4.8R
+2026-W43: n=10 win=40.0% avgR=-0.228 totalR=-2.3 PF=0.69 maxDD=5.0R
+2026-W44: n=8 win=37.5% avgR=-0.181 totalR=-1.4 PF=0.73 maxDD=1.5R
+2026-W45: n=9 win=44.4% avgR=+0.254 totalR=+2.3 PF=1.65 maxDD=1.9R
+2026-W46: n=10 win=40.0% avgR=-0.134 totalR=-1.3 PF=0.81 maxDD=3.5R
+2026-W47: n=8 win=50.0% avgR=+0.079 totalR=+0.6 PF=1.13 maxDD=2.4R
+2026-W48: n=12 win=41.7% avgR=-0.093 totalR=-1.1 PF=0.87 maxDD=3.8R
+2026-W49: n=10 win=40.0% avgR=+0.082 totalR=+0.8 PF=1.12 maxDD=3.2R
+2026-W50: n=9 win=33.3% avgR=-0.165 totalR=-1.5 PF=0.79 maxDD=3.3R
+2026-W51: n=7 win=42.9% avgR=+0.164 totalR=+1.1 PF=1.26 maxDD=2.6R
+
+First half vs second half of trades (cost 0.10%):
+first : n=60 win=40.0% avgR=-0.052 totalR=-3.1 PF=0.92 maxDD=12.7R
+second: n=60 win=40.0% avgR=-0.033 totalR=-2.0 PF=0.95 maxDD=5.8R
+
+Sensitivity (check it is not a knife-edge, not an optimisation), cost 0.10%:
+RR 1.5 / time stop 8h: n=123 win=44.7% avgR=-0.080 totalR=-9.9 PF=0.87 maxDD=16.2R
+RR 2.0 / time stop 8h: n=120 win=40.0% avgR=-0.043 totalR=-5.1 PF=0.94 maxDD=12.7R
+RR 3.0 / time stop 8h: n=117 win=35.0% avgR=-0.069 totalR=-8.0 PF=0.90 maxDD=15.7R
+RR 2.0 / time stop 4h: n=131 win=41.2% avgR=-0.088 totalR=-11.5 PF=0.85 maxDD=16.5R
